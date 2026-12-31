@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>For my favourite person</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A New Year greeting website with a passcode lock, an animated ASCII lily bouquet, a fireworks video, a letter with photos and a gift box that closes at the end.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Newsreader:opsz,wght@6..72,400&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* layout: lock -> full-screen bouquet that slides up -> scrolling letter over fireworks. Deliberately dark only. */
+:root{--night:#07050a;--petal:#ffe4ec;--pink:#f9b8cf;--rose:#c9608a;--gold:#f6d19a;--line:rgba(255,228,236,.18);
+--display:"Cormorant Garamond",Georgia,serif;--body:"Newsreader",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--night);color:var(--petal);font-family:var(--body)}
+.screen{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+#lock{z-index:30;background:radial-gradient(circle at 50% 30%,#2a1220,var(--night) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,26px);transition:opacity .7s,visibility .7s;overflow:auto}
+#lock.gone{opacity:0;visibility:hidden}
+#lock h1{font:italic 500 clamp(28px,8vw,40px)/1.1 var(--display);margin:0;text-align:center;text-wrap:balance}
+#lock p{margin:0;font:500 12px var(--mono);color:var(--pink);min-height:1.4em;text-align:center}
+.slots{display:flex;gap:14px}
+.slots span{display:flex;gap:6px}
+.slots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--pink)}
+.slots i.on{background:var(--pink);box-shadow:0 0 10px var(--pink)}
+.slots.bad{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.pad{display:grid;grid-template-columns:repeat(3,clamp(60px,18vw,72px));gap:12px}
+.pad button{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:rgba(255,228,236,.05);font:500 22px var(--mono)}
+.pad button:active{background:rgba(249,184,207,.35)}
+
+#flower{z-index:20;padding:0;background:var(--night);transition:transform 1.4s cubic-bezier(.7,0,.2,1),visibility 1.4s;touch-action:none}
+#flower.up{transform:translateY(-102%);visibility:hidden}
+#scene{width:100%;height:100%;display:block;cursor:pointer}
+#tap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);white-space:nowrap;border:1px solid var(--line);background:rgba(20,10,18,.7);border-radius:99px;padding:11px 20px;font:500 12px var(--mono);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 22px rgba(249,184,207,.55)}}
+
+#fw{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 40%}
+#scrim{position:fixed;inset:0;background:var(--night);opacity:.18;pointer-events:none}
+#main{z-index:1;overflow-y:auto;scroll-behavior:smooth}
+section{min-height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding-block:56px;text-align:center}
+section p{margin:0;font-size:clamp(18px,4.8vw,21px);line-height:1.7;text-shadow:0 1px 12px #000,0 0 3px #000}
+.hero{justify-content:flex-end;padding-bottom:64px;gap:10px}
+.hero h2{font:italic 500 clamp(52px,15vw,96px)/.95 var(--display);margin:0;text-shadow:0 0 24px rgba(0,0,0,.9),0 0 40px rgba(249,184,207,.5)}
+.hero small{font:700 13px var(--mono);color:var(--gold);text-shadow:0 1px 8px #000}
+.down{font:500 12px var(--mono);animation:bob 1.8s ease-in-out infinite;text-shadow:0 1px 8px #000}
+@keyframes bob{50%{transform:translateY(7px)}}
+figure{margin:0;padding:8px;background:var(--petal);border-radius:6px;box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 30px rgba(249,184,207,.25);rotate:-2deg;max-width:100%}
+figure.r{rotate:2deg}
+figure img{display:block;width:100%;border-radius:2px}
+figure.tall{width:min(300px,78%)}
+figure.wide{width:100%}
+#bar{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:calc(100% - 20px)}
+#bar button,#replay{border:1px solid var(--line);background:rgba(10,6,12,.65);border-radius:99px;padding:9px 13px;font:500 11px var(--mono)}
+#end{gap:16px}
+#paper{width:min(360px,100%);aspect-ratio:1}
+#wish{font:italic 500 34px/1.2 var(--display);margin:0;opacity:.0;transition:opacity 1s;text-shadow:0 0 18px #000}
+#end.done #wish{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}#flower{transition-duration:.01s}}
+</style>
+
+<div id="stage" inert>
+  <video id="fw" src="fireworks.mp4" poster="poster.jpg" loop muted playsinline webkit-playsinline preload="auto"></video>
+  <div id="scrim"></div>
+  <main id="main" class="screen" tabindex="-1">
+    <section class="hero">
+      <small>2027 · for us</small>
+      <h2>happy<br>new year</h2>
+      <div class="down">scroll down ↓</div>
+    </section>
+    <section>
+      <p>happy new year to you, my favourite person</p>
+      <figure class="tall"><img src="photo1.jpg" alt="Selfie with a puppy filter"></figure>
+      <div class="down">↓</div>
+    </section>
+    <section>
+      <p>i hope this year brings you endless happiness, peace, love, and beautiful memories. i hope you achieve everything you've been working towards, get closer to your dreams,</p>
+      <figure class="wide r"><img src="photo2.jpg" alt="Our two game characters posing in a hall"></figure>
+      <div class="down">↓</div>
+    </section>
+    <section>
+      <p>and experience all the beautiful things life has to offer. this year, i hope you learn to be kinder to yourself. don't overthink everything, don't let temporary problems steal your happiness, and never put too much pressure on yourself.</p>
+      <p>you're allowed to make mistakes, have bad days, feel emotional, and take breaks whenever you need them. not everything has to be figured out immediately. trust your journey and remember that everything takes time.</p>
+      <p>may this year bring you more smiles than tears, more</p>
+      <figure class="wide"><img src="photo3.jpg" alt="Our two game characters outdoors by the rocks"></figure>
+      <div class="down">↓</div>
+    </section>
+    <section>
+      <p>achievements than disappointments, more unforgettable memories, and countless reasons to be proud of yourself. whatever comes your way, i hope you face it with courage and never stop believing in yourself. we can do it.</p>
+      <p>happy new year once again. may this chapter be filled with blessings, beautiful beginnings, personal growth, and everything your heart has been wishing for. you deserve happiness, not just this year, but every single day of your life. 🤍</p>
+      <div class="down">↓</div>
+    </section>
+    <section id="end">
+      <canvas id="paper" role="img" aria-label="A paper letter folding into a heart"></canvas>
+      <p id="wish">happy new year 🤍</p>
+      <button id="replay" type="button">fold it again</button>
+    </section>
+  </main>
+  <div id="bar">
+    <button id="vplay" type="button">pause video</button>
+    <button id="vsound" type="button">video sound: off</button>
+    <button id="music" type="button">music: on</button>
+  </div>
+</div>
+
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
+
+<div id="flower" class="screen" inert>
+  <canvas id="scene" aria-label="ASCII lily bouquet"></canvas>
+  <button id="tap" type="button">tap the flowers 🤍</button>
+</div>
+
+<div id="lock" class="screen">
+  <h1>for my favourite person</h1>
+  <p id="msg" aria-live="polite">enter the passcode</p>
+  <div class="slots" id="slots" aria-hidden="true"><span><i></i><i></i></span><span><i></i><i></i></span><span><i></i><i></i><i></i><i></i></span></div>
+  <div class="pad" id="pad"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const flower=$('flower'),stage=$('stage'),lock=$('lock'),video=$('fw'),canvas=$('scene'),ctx=canvas.getContext('2d');
+
+/* passcode */
+let code='',busy=false;
+const dots=[...document.querySelectorAll('#slots i')];
+const paint=()=>dots.forEach((d,i)=>d.classList.toggle('on',i<code.length));
+function press(k){
+  if(busy)return;
+  if(k==='⌫')code=code.slice(0,-1);else if(code.length<8)code+=k;
+  paint();
+  if(code.length<8)return;
+  busy=true;
+  if(code==='14022009'){startMedia();lock.classList.add('gone');lock.inert=true;flower.inert=false;start();}
+  else{$('slots').classList.add('bad');$('msg').textContent='not quite, try again';
+    setTimeout(()=>{code='';busy=false;paint();$('slots').classList.remove('bad')},600);}
+}
+['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{
+  const el=document.createElement(k?'button':'span');
+  if(k){el.type='button';el.textContent=k;el.onclick=()=>press(k);if(k==='⌫')el.setAttribute('aria-label','delete');}
+  $('pad').appendChild(el);
+});
+addEventListener('keydown',e=>{if(lock.inert)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫')});
+
+/* glyph sprites: draw each glowing character once, then stamp it */
+const cache=new Map();
+function glyph(ch,color,size,glow){
+  const key=ch+color+size+glow;let s=cache.get(key);
+  if(!s){s=document.createElement('canvas');const d=Math.ceil(size*2+glow*2);s.width=s.height=d*2;
+    const c=s.getContext('2d');c.scale(2,2);c.font=`700 ${size}px "JetBrains Mono",monospace`;c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle=color;if(glow){c.shadowColor=color;c.shadowBlur=glow*2;}c.fillText(ch,d/2,d/2);s.d=d;cache.set(key,s);}
+  return s;
+}
+const put=(s,x,y)=>ctx.drawImage(s,x-s.d/2,y-s.d/2,s.d,s.d);
+
+/* bouquet, in a 540 x 675 design space centred on 0,0 */
+const parts=[];
+const noise=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)};
+function lily(cx,cy,cz,R,turn,seed){
+  for(let p=0;p<8;p++){
+    const a=turn+p*Math.PI/4,c=Math.cos(a),s=Math.sin(a),front=p%2;
+    const len=R*(front?1:.93),wid=R*.235;
+    const at=(u,v)=>{const w=wid*Math.pow(Math.sin(Math.PI*Math.pow(u,.85)),.8)*v,r=u*len;
+      return[cx+r*c-w*s,cy+r*s+w*c,cz+(front?6:-4)+Math.sin(u*2.6)*R*.2-Math.abs(v)*u*R*.07]};
+    const edge=[],pts=[];
+    for(let i=0;i<=14;i++)edge.push(at(i/14,1));
+    for(let i=13;i>0;i--)edge.push(at(i/14,-1));
+    for(let r=9;r<len-2;r+=5.6){
+      const u=r/len,half=wid*Math.pow(Math.sin(Math.PI*Math.pow(u,.85)),.8);
+      for(let q=-half;q<=half;q+=4.8){
+        const v=half?q/half:0,n=noise(seed+p*97+r*3.1+q*7.7);
+        let ch=':',col='#f2a9c6';
+        if(Math.abs(v)>.82){ch='=';col='#c9719a';}
+        else if(Math.abs(q)<2.6&&u<.8){ch='|';col='#e58bb0';}
+        else if(u<.2){ch='*';col='#d9e3a0';}
+        else if(u<.55&&Math.abs(v)<.6&&n>.95){ch='@';col='#a8603f';}
+        else if(u>.72){ch=n>.5?'o':'8';col='#ffffff';}
+        else{ch=n>.55?'+':'=';col=n>.3?'#f7bdd3':'#ffffff';}
+        pts.push([...at(u,v),ch,col]);
+      }
+    }
+    parts.push({edge,pts,fill:'rgba(255,222,234,.9)',line:'rgba(178,88,128,.75)'});
+  }
+  const pts=[];
+  for(let k=0;k<6;k++){const a=turn+.4+k*Math.PI/3;
+    for(let t=.25;t<=1;t+=.25)pts.push([cx+Math.cos(a)*R*.3*t,cy+Math.sin(a)*R*.3*t,cz+R*.2+t*R*.14,t===1?'●':'·',t===1?'#e2a14f':'#a9b86a']);}
+  parts.push({pts,bias:60});
+}
+lily(-112,-45,-40,128,.2,11);
+lily(105,-42,-40,118,-.1,23);
+lily(6,115,45,180,-1.5,5);
+
+function leaf(x0,y0,x1,y1,x2,y2,w){
+  const at=(u,v)=>{const i=1-u,x=i*i*x0+2*i*u*x1+u*u*x2,y=i*i*y0+2*i*u*y1+u*u*y2;
+    const dx=2*i*(x1-x0)+2*u*(x2-x1),dy=2*i*(y1-y0)+2*u*(y2-y1),m=Math.hypot(dx,dy)||1,h=w*Math.sin(Math.PI*u)*v;
+    return[x-dy/m*h,y+dx/m*h,-50]};
+  const edge=[],pts=[];
+  for(let i=0;i<=12;i++)edge.push(at(i/12,1));
+  for(let i=11;i>0;i--)edge.push(at(i/12,-1));
+  for(let u=.04;u<1;u+=.04)for(let v=-.8;v<=.81;v+=.4)pts.push([...at(u,v),Math.abs(v)<.1?'|':'%',Math.abs(v)<.1?'#a9d0ae':'#6f9c7a']);
+  parts.push({edge,pts,fill:'rgba(60,100,72,.45)'});
+}
+leaf(-5,330,-50,200,-185,190,22);
+leaf(8,330,60,200,185,200,22);
+function stem(a,b,c){const pts=[];for(let t=0;t<=1;t+=.022){const i=1-t;
+  for(let w=-1;w<=1;w++)pts.push([i*i*a[0]+2*i*t*b[0]+t*t*c[0]+w*4.5,i*i*a[1]+2*i*t*b[1]+t*t*c[1],-55,w?':':'#',w?'#5f8a69':'#9ec9a6']);}
+  parts.push({pts});}
+stem([6,115,-50],[10,240,-55],[0,345,-55]);
+stem([-112,-45,-60],[-50,130,-55],[-20,345,-55]);
+stem([105,-42,-60],[55,130,-55],[20,345,-55]);
+
+/* SHIRO header: sample serif letters into characters */
+const header=[];
+function buildHeader(){
+  header.length=0;
+  const o=document.createElement('canvas');o.width=360;o.height=100;
+  const c=o.getContext('2d',{willReadFrequently:true});
+  c.font='600 96px "Cormorant Garamond",Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('SHIRO',180,54,340);
+  const d=c.getImageData(0,0,360,100).data;
+  for(let y=0;y<100;y+=4)for(let x=0;x<360;x+=4)if(d[(y*360+x)*4+3]>110)header.push([x-180,y-50-222,(x+y)%8?'8':'o','#fff4f8']);
+  for(const side of[-1,1])for(let f=0;f<7;f++){
+    const ang=-.95+f*.24,len=72-f*6;
+    for(let r=8;r<len;r+=5)header.push([side*(178+Math.cos(ang)*r),-212+Math.sin(ang)*r+f*3,r>len-12?'·':side<0?'\\':'/',f%2?'#f3c4d8':'#fff4f8']);
+  }
+}
+buildHeader();
+if(document.fonts&&document.fonts.load)document.fonts.load('600 96px "Cormorant Garamond"').then(buildHeader,()=>{});
+
+const sparks=Array.from({length:60},(_,i)=>[noise(i+1)*2-1,noise(i+99)*2-1,i%4?'·':'✦',noise(i+7)*6.3]);
+
+let W=0,H=0,scale=1,ox=0,oy=0,dragX=0,dragY=0,t=0,running=false;
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  scale=Math.min(W/515,H/720);ox=W/2;oy=H/2-20*scale;
+}
+addEventListener('resize',resize);resize();
+
+function frame(){
+  if(!running)return;
+  t+=.016;
+  const ry=Math.sin(t*.55)*.2+dragX,rx=Math.sin(t*.4)*.05+dragY;
+  const cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx),bob=Math.sin(t*1.1)*4;
+  const proj=p=>{const x=p[0]*cY+p[2]*sY,z=-p[0]*sY+p[2]*cY,y=(p[1]+bob)*cX-z*sX,z2=(p[1]+bob)*sX+z*cX,k=900/(900-z2)*scale;return[ox+x*k,oy+y*k,z2]};
+
+  ctx.fillStyle='#07050a';ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(ox,oy-40*scale,0,ox,oy,420*scale);
+  g.addColorStop(0,'rgba(214,140,180,.3)');g.addColorStop(1,'rgba(7,5,10,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const s of sparks){ctx.globalAlpha=.2+.6*Math.abs(Math.sin(t*1.3+s[3]));put(glyph(s[2],'#ffe4ec',10,3),ox+s[0]*W/2,oy+s[1]*H/2);}
+  ctx.globalAlpha=1;
+
+  const size=Math.max(5,Math.round(7.4*scale));
+  const list=parts.map(q=>{const pts=q.pts.map(p=>{const a=proj(p);a.push(p[3],p[4]);return a});
+    const edge=q.edge&&q.edge.map(proj);const ref=edge||pts;
+    return{q,pts,edge,z:ref.reduce((n,p)=>n+p[2],0)/ref.length+(q.bias||0)}}).sort((a,b)=>a.z-b.z);
+  for(const o of list){
+    if(o.edge){
+      ctx.beginPath();o.edge.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+      ctx.fillStyle=o.q.fill;
+      if(o.q.line){ctx.shadowColor='rgba(255,210,230,.55)';ctx.shadowBlur=14;}
+      ctx.fill();ctx.shadowBlur=0;
+      if(o.q.line){ctx.strokeStyle=o.q.line;ctx.lineWidth=1.2;ctx.stroke();}
+    }
+    for(const p of o.pts)put(glyph(p[3],p[4],p[3]==='●'?size+4:size,0),p[0],p[1]);
+  }
+
+  const hs=Math.max(5,Math.round(6.4*scale)),hb=Math.sin(t*1.1)*2;
+  for(const p of header)put(glyph(p[2],p[3],hs,2),ox+p[0]*scale,oy+(p[1]+hb)*scale);
+  ctx.strokeStyle='#ffe8f1';ctx.lineWidth=1.5;ctx.shadowColor='#f9b8cf';ctx.shadowBlur=14;
+  ctx.beginPath();ctx.ellipse(ox,oy+(-294+hb)*scale,78*scale,13*scale,0,0,7);ctx.stroke();ctx.shadowBlur=0;
+  for(const side of[-1,1])put(glyph('✦','#ffffff',Math.round(18*scale),5),ox+side*104*scale,oy+(-292+hb)*scale);
+  requestAnimationFrame(frame);
+}
+function start(){running=true;requestAnimationFrame(frame)}
+
+/* drag turns the bouquet, a tap opens the letter */
+let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!down)return;
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>10)down.moved=true;
+  if(down.moved){dragX=Math.max(-.9,Math.min(.9,dragX+(e.clientX-down.lx)*.006));dragY=Math.max(-.5,Math.min(.5,dragY+(e.clientY-down.ly)*.004));}
+  down.lx=e.clientX;down.ly=e.clientY;});
+canvas.addEventListener('pointerup',()=>{if(down&&!down.moved)open();down=null});
+canvas.addEventListener('pointercancel',()=>down=null);
+$('tap').onclick=open;
+
+const song=$('song'),vplay=$('vplay'),vsound=$('vsound'),music=$('music');
+let wantMusic=true,wantVideo=true;
+const labels=()=>{vplay.textContent=video.paused?'play video':'pause video';vsound.textContent='video sound: '+(video.muted?'off':'on');music.textContent='music: '+(song.paused?'off':'on')};
+const safe=m=>{const p=m.play();if(p)p.catch(labels)};
+function startMedia(){song.volume=.8;if(wantMusic)safe(song);if(wantVideo)safe(video)}
+['play','pause','volumechange'].forEach(n=>{video.addEventListener(n,labels);song.addEventListener(n,labels)});
+vplay.onclick=()=>{wantVideo=video.paused;wantVideo?safe(video):video.pause()};
+vsound.onclick=()=>{video.muted=!video.muted;song.volume=video.muted?.8:.2;wantVideo=true;safe(video)};
+music.onclick=()=>{wantMusic=song.paused;wantMusic?safe(song):song.pause()};
+/* if a phone held playback back, the next touch starts it */
+stage.addEventListener('touchend',e=>{if(e.target.closest('#bar'))return;if(wantVideo&&video.paused)safe(video);if(wantMusic&&song.paused)safe(song)},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){song.pause();video.pause()}else if(!lock.inert)return;else startMedia()});
+let opened=false;
+function open(){
+  if(opened)return;opened=true;
+  stage.inert=false;flower.inert=true;flower.classList.add('up');startMedia();labels();
+  setTimeout(()=>{running=false;$('main').focus({preventScroll:true})},1500);
+}
+const main=$('main');
+main.addEventListener('scroll',()=>{$('scrim').style.opacity=.18+.45*Math.min(1,main.scrollTop/main.clientHeight)},{passive:true});
+/* the letter folds into a heart: real straight folds on a diamond, then softens */
+const end=$('end'),paper=$('paper'),pc=paper.getContext('2d');
+const tex=document.createElement('canvas');tex.width=tex.height=600;
+function drawTex(){const c=tex.getContext('2d');c.fillStyle='#fff3f6';c.fillRect(0,0,600,600);
+  c.strokeStyle='rgba(201,96,138,.22)';c.lineWidth=2;for(let y=130;y<540;y+=62){c.beginPath();c.moveTo(70,y);c.lineTo(530,y);c.stroke()}
+  c.fillStyle='#7c2f50';c.textAlign='center';c.font='italic 500 62px "Cormorant Garamond",Georgia,serif';
+  ['happy new year,','my favourite','person'].forEach((s,i)=>c.fillText(s,300,180+i*124,500));c.font='54px serif';c.fillText('🤍',300,510)}
+drawTex();if(document.fonts&&document.fonts.load)document.fonts.load('italic 500 62px "Cormorant Garamond"').then(drawTex,()=>{});
+
+const H2=Math.SQRT1_2;
+function split(poly,h){const inn=[],out=[],f=v=>h[0]*v.p[0]+h[1]*v.p[1]-h[2];
+  poly.forEach((a,i)=>{const b=poly[(i+1)%poly.length],fa=f(a),fb=f(b);
+    (fa>0?inn:out).push(a);
+    if(fa>0!==fb>0){const k=fa/(fa-fb),m={u:a.u.map((v,j)=>v+(b.u[j]-v)*k),p:a.p.map((v,j)=>v+(b.p[j]-v)*k)};inn.push(m);out.push(m)}});
+  return[inn,out]}
+/* each fold: half-planes [nx,ny,c] bounding the moving flap; the last one is the crease */
+const steps=[[[[0,-1,.5]]],[[[0,1,.25]]],[[[1,0,0],[H2,H2,.25*H2]],[[-1,0,0],[-H2,H2,.25*H2]]]];
+const stages=[];
+(function(){let layers=[{flip:false,pts:[[0,-1],[1,0],[0,1],[-1,0]].map(p=>({u:p,p}))}];
+  for(const folds of steps){let still=layers;const moving=[];
+    for(const planes of folds){const rest=[];
+      for(const l of still){let piece=l.pts;
+        for(const h of planes){const[i,o]=split(piece,h);if(o.length>2)rest.push({flip:l.flip,pts:o});piece=i;if(piece.length<3)break}
+        if(piece.length>2)moving.push({flip:l.flip,pts:piece,n:planes[planes.length-1]})}
+      still=rest}
+    stages.push({still,moving});
+    layers=still.concat(moving.slice().reverse().map(l=>({flip:!l.flip,pts:l.pts.map(v=>{const[nx,ny,c]=l.n,d=nx*v.p[0]+ny*v.p[1]-c;return{u:v.u,p:[v.p[0]-2*nx*d,v.p[1]-2*ny*d]}})})))}
+  stages.final=layers})();
+
+const N=60;
+function along(path){const L=[0];for(let i=1;i<path.length;i++)L.push(L[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  return Array.from({length:N+1},(_,k)=>{const s=L[L.length-1]*k/N;let i=1;while(i<path.length-1&&L[i]<s)i++;const r=(s-L[i-1])/(L[i]-L[i-1]||1);return[0,1].map(j=>path[i-1][j]+(path[i][j]-path[i-1][j])*r)})}
+const folded=along([[0,.25],[.625,-.375],[.25,-.75],[0,-.5]]);
+const curve=along(Array.from({length:121},(_,i)=>{const a=Math.PI*(1-i/120);return[.66*Math.pow(Math.sin(a),3),-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/30*.99-.335]}));
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+let t0=0,raf=0,S=1,C=0;
+function draw(now){
+  const t=(now-t0)/1000,px=paper.clientWidth,d=Math.min(devicePixelRatio||1,2);
+  if(paper.width!==Math.round(px*d))paper.width=paper.height=Math.round(px*d);
+  pc.setTransform(d,0,0,d,0,0);pc.clearRect(0,0,px,px);
+  const m=ease((t-6.4)/1.4),turn=-Math.PI/4*(1-ease((t-1.4)/1));
+  S=px*.46*(1+.28*m);const ox=px/2,oy=px/2+S*.25*ease((t-5)/1.5);
+  const scr=(p,z)=>{const k=1/(1-(z||0)*.3),co=Math.cos(turn),si=Math.sin(turn);return[ox+(p[0]*co-p[1]*si)*S*k,oy+(p[0]*si+p[1]*co)*S*k]};
+  const face=(l,pos,back,light)=>{
+    pc.save();pc.beginPath();pos.forEach((q,i)=>i?pc.lineTo(q[0],q[1]):pc.moveTo(q[0],q[1]));pc.closePath();
+    pc.shadowColor='rgba(0,0,0,.35)';pc.shadowBlur=9;pc.fillStyle=back?'#f39cbc':'#fff3f6';pc.fill();pc.shadowBlur=0;
+    if(!back){pc.save();pc.clip();
+      /* map the letter onto this piece using three of its corners */
+      let j=2,det=0;const u=l.pts.map(v=>[(v.u[0]+v.u[1])*H2,(v.u[1]-v.u[0])*H2].map(n=>(n+H2)*600/(2*H2)));
+      for(let i=2;i<u.length;i++){const q=(u[1][0]-u[0][0])*(u[i][1]-u[0][1])-(u[i][0]-u[0][0])*(u[1][1]-u[0][1]);if(Math.abs(q)>Math.abs(det)){det=q;j=i}}
+      if(Math.abs(det)>1){const ax=u[1][0]-u[0][0],ay=u[1][1]-u[0][1],bx=u[j][0]-u[0][0],by=u[j][1]-u[0][1],
+        X=pos[1][0]-pos[0][0],Y=pos[1][1]-pos[0][1],Z=pos[j][0]-pos[0][0],W2=pos[j][1]-pos[0][1],
+        a=(X*by-Z*ay)/det,b=(Y*by-W2*ay)/det,c=(Z*ax-X*bx)/det,e=(W2*ax-Y*bx)/det;
+        pc.transform(a,b,c,e,pos[0][0]-a*u[0][0]-c*u[0][1],pos[0][1]-b*u[0][0]-e*u[0][1]);pc.drawImage(tex,0,0)}
+      pc.restore()}
+    if(light){pc.fillStyle=`rgba(80,20,50,${light})`;pc.fill()}
+    pc.strokeStyle='rgba(150,50,95,.45)';pc.lineWidth=1;pc.stroke();pc.restore()};
+  const i=t<3.6?0:t<5?1:2,th=Math.PI*ease((t-[2.5,3.8,5.1][i])/1.1),st=stages[i];
+  if(t<2.5){const whole={pts:[[0,-1],[1,0],[0,1],[-1,0]].map(p=>({u:p,p}))};face(whole,whole.pts.map(v=>scr(v.p)),false,0)}
+  else if(m<1){pc.globalAlpha=1-m;
+    for(const l of st.still)face(l,l.pts.map(v=>scr(v.p)),l.flip,0);
+    for(const l of th>Math.PI/2?st.moving.slice().reverse():st.moving){
+      const[nx,ny,c]=l.n;
+      face(l,l.pts.map(v=>{const h=nx*v.p[0]+ny*v.p[1]-c,k=h*(Math.cos(th)-1);return scr([v.p[0]+nx*k,v.p[1]+ny*k],h*Math.sin(th))}),l.flip!==(th>Math.PI/2),Math.sin(th)*.22)}
+    pc.globalAlpha=1}
+  if(m>0){
+    const beat=t>7.8?1+.06*Math.pow(Math.max(0,Math.sin((t-7.8)*4.2)),6):1,k=ease((t-6.5)/1.3);
+    const half=folded.map((p,n)=>[p[0]+(curve[n][0]-p[0])*k,p[1]+(curve[n][1]-p[1])*k]);
+    const all=half.concat(half.slice(1,-1).reverse().map(p=>[-p[0],p[1]]));
+    pc.save();pc.globalAlpha=m;pc.translate(ox,oy-S*.25);pc.scale(beat,beat);pc.beginPath();
+    all.forEach((p,n)=>{const x=p[0]*S,y=(p[1]+.25)*S;n?pc.lineTo(x,y):pc.moveTo(x,y)});pc.closePath();
+    const g=pc.createLinearGradient(0,-S*.5,0,S*.5);g.addColorStop(0,'#ffb3cd');g.addColorStop(1,'#d9477c');
+    pc.shadowColor='#ff8fb8';pc.shadowBlur=34;pc.fillStyle=g;pc.fill();pc.restore();
+    for(let n=0;n<14;n++){const q=((t-7)*.22+noise(n+3))%1;if(t<7.4)break;
+      pc.globalAlpha=Math.sin(q*Math.PI);pc.fillStyle=n%2?'#ffe4ec':'#f9b8cf';pc.font=`${10+noise(n)*14}px serif`;pc.fillText('♥',noise(n+40)*px,px*(1-q))}
+    pc.globalAlpha=1}
+  if(t>7.6)end.classList.add('done');
+  raf=requestAnimationFrame(draw);
+}
+function fold(){cancelAnimationFrame(raf);end.classList.remove('done');t0=performance.now();raf=requestAnimationFrame(draw)}
+let seen=false;
+new IntersectionObserver(es=>{const v=es[0].intersectionRatio>=.6;if(v&&!seen){seen=true;fold()}else if(!es[0].isIntersecting){seen=false;cancelAnimationFrame(raf)}},{root:main,threshold:[0,.6]}).observe(end);
+$('replay').onclick=fold;
+})();
+</script>
