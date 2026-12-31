@@ -136,7 +136,7 @@ function press(k){
   paint();
   if(code.length<8)return;
   busy=true;
-  if(code==='14022009'){startMedia();lock.classList.add('gone');lock.inert=true;flower.inert=false;start();}
+  if(code==='16022009'){startMedia();lock.classList.add('gone');lock.inert=true;flower.inert=false;start();}
   else{$('slots').classList.add('bad');$('msg').textContent='not quite, try again';
     setTimeout(()=>{code='';busy=false;paint();$('slots').classList.remove('bad')},600);}
 }
